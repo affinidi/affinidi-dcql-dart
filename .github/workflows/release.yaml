@@ -8,4 +8,5 @@ jobs:
     uses: affinidi/pipeline-dart/.github/workflows/release.yaml@main
     secrets: inherit
     with:
-      flutter-version: "3.32.4"
+      # The shared pipeline's pinned melos needs Dart 3.9, which Flutter 3.35.7 ships.
+      flutter-version: "3.35.7"
