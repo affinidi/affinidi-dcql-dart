@@ -2,6 +2,36 @@ name: check
 on:
   pull_request:
 jobs:
+  # Dart 3.8 (the pipeline's default Flutter, 3.32.4) resolves ssi 3.
   dart-pipeline:
     uses: affinidi/pipeline-dart/.github/workflows/check.yaml@main
     secrets: inherit
+
+  # dcql also accepts ssi 4, which needs Dart 3.10, so the job above never
+  # resolves it. This job does, and fails if ssi 4 was not resolved.
+  ssi-4:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: flutter-actions/setup-flutter@0e3ac53a5126c46be01612423cf26b5d59018adc # v5.0
+        with:
+          channel: stable
+          version: '3.38.10'
+      - name: Resolve dependencies
+        run: dart pub get
+      - name: Check that ssi 4 was resolved
+        run: |
+          version="$(dart pub deps --style=compact | sed -n 's/^- ssi \([0-9][^ ]*\).*/\1/p')"
+          echo "ssi ${version}"
+          case "${version}" in
+            4.*) ;;
+            *) echo "::error::expected ssi 4, resolved '${version}'"; exit 1 ;;
+          esac
+      - name: Run static analysis
+        run: dart analyze
+      - name: Run tests
+        run: dart test
